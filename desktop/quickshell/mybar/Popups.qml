@@ -24,6 +24,7 @@ PanelWindow {
                 id: popup
                 required property var modelData
                 note: modelData
+                floating: true
                 width: stack.width
 
                 // critical ones stay until you close them

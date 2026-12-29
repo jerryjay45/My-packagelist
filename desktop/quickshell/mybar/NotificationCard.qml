@@ -7,12 +7,13 @@ import QtQuick
 Rectangle {
     id: card
     property var note
+    property bool floating: false // true for pop-ups, which sit over windows
 
     implicitHeight: Math.max(texts.implicitHeight, 32) + 20
-    radius: 12
-    color: Qt.alpha(Theme.bg, 0.97)
+    radius: floating ? 16 : 12
+    color: floating ? Qt.alpha(Theme.bg, 0.97) : Qt.alpha(Theme.surface, 0.35)
     border.color: note?.urgency === NotificationUrgency.Critical
-        ? Theme.accent : Qt.alpha(Theme.text, 0.15)
+        ? Theme.accent : Qt.alpha(Theme.text, floating ? 0.12 : 0.08)
 
     // click: run the default action if there is one, then dismiss
     MouseArea {
@@ -67,12 +68,21 @@ Rectangle {
         }
     }
 
-    Text {
-        anchors { right: parent.right; top: parent.top; margins: 10 }
-        text: "✕"
-        color: Theme.text
+    // round close button
+    Rectangle {
+        anchors { right: parent.right; top: parent.top; margins: 8 }
+        width: 22; height: 22; radius: 11
+        color: closeArea.containsMouse ? Theme.surface : "transparent"
+
+        Text {
+            anchors.centerIn: parent
+            text: "✕"
+            color: Theme.text
+        }
         MouseArea {
-            anchors { fill: parent; margins: -6 }
+            id: closeArea
+            anchors.fill: parent
+            hoverEnabled: true
             onClicked: card.note.dismiss()
         }
     }

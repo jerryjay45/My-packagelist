@@ -5,9 +5,9 @@ import QtQuick
 // pick the speaker/headset and the microphone
 PopupWindow {
     id: menu
-    implicitWidth: 340
+    implicitWidth: 344
     // sized for the tallest tab, so switching does not resize the window
-    implicitHeight: 76 + Math.max(appsPage.height, outputPage.height, inputPage.height)
+    implicitHeight: 90 + Math.max(appsPage.height, outputPage.height, inputPage.height)
     color: "transparent"
     grabFocus: true
 
@@ -28,7 +28,7 @@ PopupWindow {
         id: app
         required property PwNode modelData
         readonly property var audio: modelData.audio
-        width: 320; height: 46
+        width: 304; height: 46
 
         Text {
             anchors { left: parent.left; right: percent.left; leftMargin: 8; rightMargin: 8; top: parent.top; topMargin: 4 }
@@ -62,12 +62,18 @@ PopupWindow {
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width; height: 6; radius: 3
+                width: parent.width; height: 8; radius: 4
                 color: Theme.surface
                 Rectangle {
                     width: parent.width * Math.min(1, app.audio?.volume ?? 0)
-                    height: parent.height; radius: 3
+                    height: parent.height; radius: 4
                     color: Theme.accent
+                }
+                Rectangle {
+                    x: (parent.width - width) * Math.min(1, app.audio?.volume ?? 0)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 16; height: 16; radius: 8
+                    color: Theme.text
                 }
             }
             MouseArea {
@@ -88,17 +94,25 @@ PopupWindow {
         property bool current: false
         signal picked()
 
-        width: 320; height: 30; radius: 8
+        width: 304; height: 34; radius: 17
         color: area.containsMouse ? Theme.surface : "transparent"
 
+        // filled dot marks the device in use
+        Rectangle {
+            x: 10
+            anchors.verticalCenter: parent.verticalCenter
+            width: 12; height: 12; radius: 6
+            color: entry.current ? Theme.accent : "transparent"
+            border.color: entry.current ? Theme.accent : Qt.alpha(Theme.text, 0.4)
+        }
         Text {
-            anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+            anchors { fill: parent; leftMargin: 32; rightMargin: 10 }
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
             textFormat: Text.PlainText
             font.pixelSize: Theme.fontSize
-            color: entry.current ? Theme.accent : Theme.text
-            text: (entry.current ? "●  " : "○  ") + entry.label
+            color: Theme.text
+            text: entry.label
         }
         MouseArea {
             id: area
@@ -110,9 +124,9 @@ PopupWindow {
 
     Rectangle {
         anchors { fill: parent; topMargin: 8 }
-        radius: 12
+        radius: 16
         color: Qt.alpha(Theme.bg, 0.97)
-        border.color: Qt.alpha(Theme.text, 0.15)
+        border.color: Qt.alpha(Theme.text, 0.12)
 
         // tabs
         Row {
@@ -126,7 +140,7 @@ PopupWindow {
                     id: tabButton
                     required property string modelData
                     readonly property bool current: menu.tab === modelData
-                    width: 104; height: 30; radius: 8
+                    width: 104; height: 32; radius: 16
                     color: current ? Theme.accent
                         : tabArea.containsMouse ? Theme.surface : "transparent"
 
@@ -146,12 +160,13 @@ PopupWindow {
             }
         }
 
-        Item {
-            anchors { top: tabs.bottom; topMargin: 8; horizontalCenter: parent.horizontalCenter }
+        MenuCard {
+            anchors { top: tabs.bottom; topMargin: 10; bottom: parent.bottom; bottomMargin: 12; horizontalCenter: parent.horizontalCenter }
             width: 320
 
             Column {
                 id: appsPage
+                x: 8; y: 8
                 visible: menu.tab === "Apps"
                 Repeater {
                     model: menu.streams
@@ -159,7 +174,7 @@ PopupWindow {
                 }
                 Text {
                     visible: menu.streams.length === 0
-                    width: 320; height: 30
+                    width: 304; height: 34
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     color: Qt.alpha(Theme.text, 0.6)
@@ -170,6 +185,7 @@ PopupWindow {
 
             Column {
                 id: outputPage
+                x: 8; y: 8
                 visible: menu.tab === "Output"
                 Repeater {
                     model: menu.devices.filter(n => n.isSink)
@@ -184,6 +200,7 @@ PopupWindow {
 
             Column {
                 id: inputPage
+                x: 8; y: 8
                 visible: menu.tab === "Input"
                 Repeater {
                     model: menu.devices.filter(n => !n.isSink)
@@ -194,12 +211,26 @@ PopupWindow {
                         onPicked: Pipewire.preferredDefaultAudioSource = modelData
                     }
                 }
-                Rectangle { width: 320; height: 1; color: Qt.alpha(Theme.text, 0.15) }
-                Entry {
+                Rectangle { width: 304; height: 1; color: Qt.alpha(Theme.text, 0.12) }
+                Item {
                     visible: menu.source?.audio != null
-                    label: menu.source?.audio?.muted ? "Unmute microphone" : "Mute microphone"
-                    current: menu.source?.audio?.muted ?? false
-                    onPicked: menu.source.audio.muted = !menu.source.audio.muted
+                    width: 304; height: 36
+
+                    Text {
+                        x: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Mute microphone"
+                        color: Theme.text
+                        font.pixelSize: Theme.fontSize
+                    }
+                    RoundSwitch {
+                        anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                        on: menu.source?.audio?.muted ?? false
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: menu.source.audio.muted = !menu.source.audio.muted
+                    }
                 }
             }
         }
