@@ -677,3 +677,4 @@ zsh-completions
 zsh-syntax-highlighting
 zstd
 zvbi
+cava

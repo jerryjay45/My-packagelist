@@ -53,6 +53,14 @@ PanelWindow {
 
     color: "transparent"
 
+    // only one dropdown open at a time
+    function toggle(menu) {
+        const open = !menu.visible;
+        for (const other of [musicMenu, dashboard, audioMenu, systemMenu])
+            other.visible = false;
+        menu.visible = open;
+    }
+
     Rectangle {
         anchors.fill: parent
         radius: bar.flat ? 0 : height / 2
@@ -129,7 +137,7 @@ PanelWindow {
             }
             MouseArea {
                 anchors.fill: parent
-                onClicked: musicMenu.visible = !musicMenu.visible
+                onClicked: bar.toggle(musicMenu)
             }
         }
     }
@@ -153,7 +161,7 @@ PanelWindow {
         // click the clock for the calendar and notifications
         MouseArea {
             anchors { fill: parent; margins: -8 }
-            onClicked: dashboard.visible = !dashboard.visible
+            onClicked: bar.toggle(dashboard)
         }
     }
 
@@ -244,7 +252,7 @@ PanelWindow {
                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                 onClicked: mouse => {
                     if (mouse.button === Qt.LeftButton)
-                        audioMenu.visible = !audioMenu.visible;
+                        bar.toggle(audioMenu);
                     else if (volume.ready)
                         volume.sink.audio.muted = !volume.sink.audio.muted;
                 }
@@ -260,7 +268,7 @@ PanelWindow {
         MediaButton {
             id: power
             icon: "system-shutdown"
-            onPressed: systemMenu.visible = !systemMenu.visible
+            onPressed: bar.toggle(systemMenu)
         }
     }
 
