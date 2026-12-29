@@ -65,7 +65,9 @@ PanelWindow {
             onPressed: media.player.next()
         }
 
+        // click the track name for the full player
         Text {
+            id: track
             anchors.verticalCenter: parent.verticalCenter
             leftPadding: 8
             width: Math.min(implicitWidth, 320)
@@ -78,7 +80,18 @@ PanelWindow {
                 if (!p) return "";
                 return p.trackArtist ? p.trackArtist + " - " + p.trackTitle : p.trackTitle;
             }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: musicMenu.visible = !musicMenu.visible
+            }
         }
+    }
+
+    MusicMenu {
+        id: musicMenu
+        visible: false
+        player: media.player
+        anchor { item: track; edges: Edges.Bottom; gravity: Edges.Bottom }
     }
 
     // clock
