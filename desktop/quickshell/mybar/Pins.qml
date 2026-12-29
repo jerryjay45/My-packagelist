@@ -25,7 +25,7 @@ Singleton {
 
     FileView {
         id: file
-        path: Quickshell.statePath("pins.json")
+        path: Quickshell.env("HOME") + "/.config/quickshell/mybar/pins.json"
         blockLoading: true
         printErrors: false // the file doesn't exist until you first pin something
 
