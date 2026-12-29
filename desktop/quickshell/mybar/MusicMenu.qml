@@ -3,6 +3,7 @@ import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Services.Mpris
 import QtQuick
+import org.kde.kirigami as Kirigami
 
 // dropdown music player with cover art, seek bar and visualiser
 PopupWindow {
@@ -10,13 +11,39 @@ PopupWindow {
     property MprisPlayer player: null
     property var levels: []
     implicitWidth: 560
-    implicitHeight: 142
+    implicitHeight: 166
     color: "transparent"
     grabFocus: true
 
     function time(seconds) {
         const s = Math.max(0, Math.floor(seconds));
         return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    }
+
+    component Control: Rectangle {
+        id: control
+        property string icon
+        property bool primary: false
+        signal pressed
+
+        anchors.verticalCenter: parent.verticalCenter
+        width: primary ? 32 : 28; height: width; radius: width / 2
+        color: primary ? Theme.accent : Qt.alpha(Theme.surface, hover.containsMouse ? 0.9 : 0)
+        opacity: !enabled ? 0.4 : hover.containsMouse && primary ? 0.85 : 1
+
+        Kirigami.Icon {
+            anchors.centerIn: parent
+            width: 16; height: 16
+            source: control.icon
+            isMask: true
+            color: control.primary ? Theme.accentText : Theme.text
+        }
+        MouseArea {
+            id: hover
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: control.pressed()
+        }
     }
 
     // the position is not pushed by players, so ask while the menu is open
@@ -46,10 +73,13 @@ PopupWindow {
         color: Qt.alpha(Theme.bg, 1)
         border.color: Qt.alpha(Theme.accent, 1)
 
+        MenuCard { x: 12; y: 12; width: 398; height: 134 }
+        MenuCard { id: bars; x: 422; y: 12; width: 126; height: 134 }
+
         // cover art, with a note icon when the player sends none
         ClippingRectangle {
             id: cover
-            x: 16; y: 16; width: 102; height: 102; radius: 10
+            x: 24; y: 24; width: 110; height: 110; radius: 14
             color: Theme.surface
             IconImage {
                 anchors.centerIn: parent
@@ -61,7 +91,7 @@ PopupWindow {
                 id: art
                 anchors.fill: parent
                 source: menu.player?.trackArtUrl ?? ""
-                sourceSize: Qt.size(204, 204)
+                sourceSize: Qt.size(220, 220)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
             }
@@ -74,7 +104,14 @@ PopupWindow {
             width: 250
 
             Text {
+                id: heading
+                text: "Now playing"
+                color: Qt.alpha(Theme.text, 0.75)
+                font.pixelSize: Theme.fontSize - 3
+            }
+            Text {
                 id: title
+                anchors.top: heading.bottom
                 width: parent.width
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
@@ -96,9 +133,9 @@ PopupWindow {
             Item {
                 id: seek
                 readonly property real length: menu.player?.lengthSupported ? menu.player.length : 0
-                y: 44
+                y: 52
                 width: parent.width
-                height: 26
+                height: 24
 
                 Rectangle {
                     width: parent.width; height: 5; radius: 3; y: 3
@@ -108,6 +145,13 @@ PopupWindow {
                         height: parent.height; radius: 3
                         color: Theme.accent
                     }
+                }
+                // round handle at the current position
+                Rectangle {
+                    visible: seek.length > 0
+                    x: seek.length > 0 ? (parent.width - width) * Math.min(1, menu.player.position / seek.length) : 0
+                    width: 11; height: 11; radius: 6
+                    color: Theme.text
                 }
                 Text {
                     anchors.bottom: parent.bottom
@@ -128,44 +172,39 @@ PopupWindow {
 
             Row {
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
-                spacing: 18
-                MediaButton {
-                    icon: "media-skip-backward"
+                height: 32
+                spacing: 14
+                Control {
+                    icon: "media-skip-backward-symbolic"
                     enabled: menu.player?.canGoPrevious ?? false
                     onPressed: menu.player.previous()
                 }
-                MediaButton {
-                    icon: menu.player?.isPlaying ? "media-playback-pause" : "media-playback-start"
+                Control {
+                    primary: true
+                    icon: menu.player?.isPlaying ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
                     enabled: menu.player?.canTogglePlaying ?? false
                     onPressed: menu.player.togglePlaying()
                 }
-                MediaButton {
-                    icon: "media-skip-forward"
+                Control {
+                    icon: "media-skip-forward-symbolic"
                     enabled: menu.player?.canGoNext ?? false
                     onPressed: menu.player.next()
                 }
             }
         }
 
-        Rectangle {
-            id: divider
-            anchors { left: info.right; leftMargin: 14; top: cover.top; bottom: cover.bottom }
-            width: 1
-            color: Qt.alpha(Theme.text, 0.12)
-        }
-
         // visualiser
         Row {
-            anchors { left: divider.right; leftMargin: 14; bottom: cover.bottom }
-            height: 80
-            spacing: 3
+            anchors { horizontalCenter: bars.horizontalCenter; bottom: cover.bottom }
+            height: 100
+            spacing: 2
             Repeater {
                 model: 16
                 Rectangle {
                     required property int index
                     anchors.bottom: parent.bottom
-                    width: 5; radius: 2
-                    height: 3 + 77 * (menu.levels[index] ?? 0) / 100
+                    width: 5; radius: 3
+                    height: 5 + 95 * (menu.levels[index] ?? 0) / 100
                     color: Theme.accent
                 }
             }
