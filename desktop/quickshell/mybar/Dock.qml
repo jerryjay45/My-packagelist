@@ -306,6 +306,9 @@ PanelWindow {
                                     }
 
                                     DockButton {
+                                        // skip if the app's own actions already offer it
+                                        visible: item.model.IsLauncher
+                                            || !item.actions.some(a => /^new window$/i.test(a.name))
                                         label: item.model.IsLauncher ? "Open" : "New window"
                                         onPicked: {
                                             tasks.requestNewInstance(tasks.makeModelIndex(item.index));
