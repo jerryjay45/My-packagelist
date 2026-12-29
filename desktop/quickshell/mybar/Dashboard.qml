@@ -14,6 +14,7 @@ PopupWindow {
     property int year: today.getFullYear()
 
     onVisibleChanged: if (visible) {
+        Toggles.refresh();
         today = new Date();
         month = today.getMonth();
         year = today.getFullYear();
@@ -30,6 +31,29 @@ PopupWindow {
         radius: 12
         color: Qt.alpha(Theme.surface, 0.35)
         border.color: Qt.alpha(Theme.text, 0.08)
+    }
+
+    component Toggle: Rectangle {
+        id: toggle
+        property string label
+        property bool on: false
+        signal picked()
+
+        width: 168; height: 36; radius: 12
+        color: on ? Theme.accent : Qt.alpha(Theme.surface, toggleArea.containsMouse ? 0.8 : 0.35)
+
+        Text {
+            anchors.centerIn: parent
+            text: toggle.label
+            font.pixelSize: Theme.fontSize
+            color: toggle.on ? Theme.accentText : Theme.text
+        }
+        MouseArea {
+            id: toggleArea
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: toggle.picked()
+        }
     }
 
     Rectangle {
@@ -132,6 +156,20 @@ PopupWindow {
                                 }
                             }
                         }
+                    }
+                }
+
+                Row {
+                    spacing: 12
+                    Toggle {
+                        label: "Keep awake"
+                        on: Toggles.awake
+                        onPicked: Toggles.awake = !Toggles.awake
+                    }
+                    Toggle {
+                        label: "Night light"
+                        on: Toggles.nightLight
+                        onPicked: Toggles.toggleNightLight()
                     }
                 }
             }
