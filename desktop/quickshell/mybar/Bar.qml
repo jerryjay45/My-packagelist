@@ -5,16 +5,63 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import Quickshell.Services.SystemTray
 import QtQuick
+import QtQml.Models
+import org.kde.taskmanager as TaskManager
 import QtQuick.Layouts
 
 PanelWindow {
     id: bar
     anchors { top: true; left: true; right: true }
     implicitHeight: Theme.barHeight
-    color: Theme.bg
+    // floats normally; goes flat and full width when a window here touches it
+    readonly property bool flat: {
+        for (let i = 0; i < watchers.count; i++)
+            if (watchers.objectAt(i)?.covers) return true;
+        return false;
+    }
+    margins { top: bar.flat ? 0 : 8; left: bar.flat ? 0 : 10; right: bar.flat ? 0 : 10 }
+
+    TaskManager.VirtualDesktopInfo { id: desktops }
+    TaskManager.TasksModel {
+        id: openWindows
+        groupMode: TaskManager.TasksModel.GroupDisabled
+        filterByVirtualDesktop: true
+        virtualDesktop: desktops.currentDesktop
+    }
+    Instantiator {
+        id: watchers
+        model: openWindows
+        delegate: QtObject {
+            required property var model
+            readonly property bool covers: {
+                const g = model.Geometry;
+                if (!model.IsWindow || model.IsMinimized || !g) return false;
+                if (model.IsMaximized || model.IsFullScreen) {
+                    const x = g.x + g.width / 2 - bar.screen.x;
+                    const y = g.y + g.height / 2 - bar.screen.y;
+                    return x >= 0 && x < bar.screen.width && y >= 0 && y < bar.screen.height;
+                }
+                // or the window's top edge reaches the bar on this monitor.
+                // 12 = the 8px float gap plus a little slack
+                const top = g.y - bar.screen.y;
+                return g.x < bar.screen.x + bar.screen.width && g.x + g.width > bar.screen.x
+                    && top > -g.height && top <= Theme.barHeight + 12
+                    && g.y < bar.screen.y + bar.screen.height;
+            }
+        }
+    }
+
+    color: "transparent"
+
+    Rectangle {
+        anchors.fill: parent
+        radius: bar.flat ? 0 : height / 2
+        color: bar.flat ? Qt.alpha(Theme.bg, 0.92) : Theme.bg
+        border.color: Qt.alpha(Theme.text, 0.12)
+    }
 
     // blur what is behind the bar
-    BackgroundEffect.blurRegion: Region { width: bar.width; height: bar.height }
+    BackgroundEffect.blurRegion: Region { width: bar.width; height: bar.height; radius: bar.flat ? 0 : bar.height / 2 }
 
     // launcher button: left click opens rofi, right click switches list/grid
     Rectangle {
