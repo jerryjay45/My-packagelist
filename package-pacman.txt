@@ -52,6 +52,7 @@ ca-certificates-utils
 chromium
 chwd
 cifs-utils
+cliphist
 cmake
 coreutils
 cpupower
@@ -364,6 +365,7 @@ lib32-vulkan-radeon
 libjpeg-turbo
 libkscreen
 libksysguard
+libnotify
 libplasma
 libpng
 libtheora
@@ -482,8 +484,10 @@ qt6-websockets
 qtforkawesome
 qtkeychain-qt6
 quazip-qt6
+quickshell
 reflector
 ripgrep
+rofi
 rsync
 rtkit
 rustdesk-bin
@@ -622,6 +626,7 @@ which
 wine
 wireless-regdb
 wireplumber
+wl-clipboard
 wpa_supplicant
 x264
 x265
