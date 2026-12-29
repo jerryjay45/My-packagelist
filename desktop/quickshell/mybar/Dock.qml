@@ -15,7 +15,8 @@ PanelWindow {
     property int blockers: 0
     property var menuItem: null // the icon whose menu is open
     property bool dragging: false
-    readonly property bool wanted: hover.hovered || dragging || menuItem !== null || (mode === "dodge" && blockers === 0)
+    property var previewItem: null // the icon whose window previews are open
+    readonly property bool wanted: hover.hovered || dragging || previewItem !== null || menuItem !== null || (mode === "dodge" && blockers === 0)
     property bool shown: true
 
     onWantedChanged: {
@@ -151,7 +152,7 @@ PanelWindow {
                         z: moved ? 1 : 0
                         preventStealing: true
 
-                        onPressed: mouse => { pressX = mouse.x; dragX = 0; moved = false; }
+                        onPressed: mouse => { pressX = mouse.x; dragX = 0; moved = false; dock.previewItem = null; }
                         onPositionChanged: mouse => {
                             if (!(pressedButtons & Qt.LeftButton)) return;
                             if (!moved && Math.abs(mouse.x - pressX) < 12) return;
@@ -187,6 +188,132 @@ PanelWindow {
                                     current = i;
                             const next = current < 0 ? 0 : (current + step + count) % count;
                             show(tasks.makeModelIndex(item.index, next));
+                        }
+
+                        // previews open after a short hover and stay while the mouse is on them
+                        property var previews: []
+                        readonly property bool previewHovered: containsMouse || previewHover.hovered
+
+                        onPreviewHoveredChanged: {
+                            if (previewHovered) {
+                                leaveTimer.stop();
+                                if (dock.previewItem !== item) openTimer.restart();
+                            } else {
+                                openTimer.stop();
+                                leaveTimer.restart();
+                            }
+                        }
+                        Timer {
+                            id: openTimer
+                            interval: 400
+                            onTriggered: {
+                                if (item.model.IsLauncher || dock.menuItem !== null || item.pressed) return;
+                                const list = [];
+                                const count = item.model.IsGroupParent ? item.model.ChildCount : 1;
+                                for (let i = 0; i < Math.min(count, 5); i++) {
+                                    const child = item.model.IsGroupParent ? i : -1;
+                                    const row = item.windowIndex(child);
+                                    list.push({
+                                        child: child,
+                                        title: String(tasks.data(row, Qt.DisplayRole) ?? ""),
+                                        uuid: String((tasks.data(row, TaskManager.AbstractTasksModel.WinIdList) ?? [""])[0])
+                                    });
+                                }
+                                item.previews = list;
+                                dock.previewItem = item;
+                            }
+                        }
+                        Timer {
+                            id: leaveTimer
+                            interval: 250
+                            onTriggered: if (dock.previewItem === item) dock.previewItem = null
+                        }
+
+                        function windowIndex(child) {
+                            return child < 0 ? tasks.makeModelIndex(item.index)
+                                             : tasks.makeModelIndex(item.index, child);
+                        }
+
+                        PopupWindow {
+                            visible: dock.previewItem === item && dock.menuItem === null
+                            anchor { item: item; edges: Edges.Top; gravity: Edges.Top }
+                            implicitWidth: Math.max(1, item.previews.length) * 228 + 8
+                            implicitHeight: 188
+                            color: "transparent"
+
+                            Item {
+                                anchors.fill: parent
+                                HoverHandler { id: previewHover }
+
+                                Rectangle {
+                                    width: parent.width
+                                    height: parent.height - 12
+                                    radius: 16
+                                    color: Qt.alpha(Theme.bg, 0.97)
+                                    border.color: Qt.alpha(Theme.text, 0.12)
+
+                                    Row {
+                                        x: 8; y: 8
+                                        spacing: 8
+
+                                        Repeater {
+                                            model: item.previews
+
+                                            MenuCard {
+                                                id: preview
+                                                property var app: item
+                                                required property var modelData
+                                                width: 220; height: 160
+
+                                                Text {
+                                                    x: 10; y: 6
+                                                    width: parent.width - 42
+                                                    elide: Text.ElideRight
+                                                    textFormat: Text.PlainText
+                                                    text: preview.modelData.title
+                                                    color: Theme.text
+                                                    font.pixelSize: Theme.fontSize - 2
+                                                }
+                                                // the icon shows through if there is no picture
+                                                Kirigami.Icon {
+                                                    anchors { centerIn: parent; verticalCenterOffset: 12 }
+                                                    width: 48; height: 48
+                                                    source: item.model.decoration
+                                                }
+                                                Loader {
+                                                    id: thumb
+                                                    anchors { fill: parent; margins: 8; topMargin: 30 }
+                                                    active: dock.previewItem === preview.app
+                                                    source: "Thumbnail.qml"
+                                                    onLoaded: thumb.item.uuid = preview.modelData.uuid
+                                                }
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    onClicked: {
+                                                        item.show(item.windowIndex(preview.modelData.child));
+                                                        dock.previewItem = null;
+                                                    }
+                                                }
+                                                Rectangle {
+                                                    anchors { right: parent.right; top: parent.top; margins: 4 }
+                                                    width: 22; height: 22; radius: 11
+                                                    color: closeArea.containsMouse ? Theme.surface : "transparent"
+                                                    Text { anchors.centerIn: parent; text: "✕"; color: Theme.text }
+                                                    MouseArea {
+                                                        id: closeArea
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        onClicked: {
+                                                            tasks.requestClose(item.windowIndex(preview.modelData.child));
+                                                            dock.previewItem = null;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
 
                         // the app's own shortcuts, from its .desktop file
@@ -228,7 +355,7 @@ PanelWindow {
                             if (mouse.button === Qt.MiddleButton)
                                 tasks.requestNewInstance(row);
                             else if (mouse.button === Qt.RightButton)
-                                dock.menuItem = item;
+                                { dock.previewItem = null; dock.menuItem = item; }
                             else
                                 activate();
                         }
@@ -238,11 +365,14 @@ PanelWindow {
                             return tasks.launcherPosition(item.model.LauncherUrlWithoutIcon);
                         }
 
-                        Component.onDestruction: if (dock.menuItem === item) dock.menuItem = null
+                        Component.onDestruction: {
+                            if (dock.menuItem === item) dock.menuItem = null;
+                            if (dock.previewItem === item) dock.previewItem = null;
+                        }
 
                         // name shown on hover
                         PopupWindow {
-                            visible: item.containsMouse && dock.menuItem === null && !dock.dragging && dock.shown
+                            visible: item.containsMouse && item.model.IsLauncher && dock.menuItem === null && !dock.dragging && dock.shown
                             anchor { item: item; edges: Edges.Top; gravity: Edges.Top }
                             implicitWidth: tip.implicitWidth + 20
                             implicitHeight: tip.implicitHeight + 24
