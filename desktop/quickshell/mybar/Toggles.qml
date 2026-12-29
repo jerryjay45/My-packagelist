@@ -30,8 +30,8 @@ Singleton {
         id: apply
         property bool on: false
         command: ["sh", "-c", [
-            'kwriteconfig6 --file kwinrc --group NightColor --key Mode Constant',
-            'kwriteconfig6 --file kwinrc --group NightColor --key Active "$1"',
+            'kwriteconfig6 --notify --file kwinrc --group NightColor --key Mode Constant',
+            'kwriteconfig6 --notify --file kwinrc --group NightColor --key Active "$1"',
             'busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure'
         ].join("\n"), "sh", on ? "true" : "false"]
         onExited: recheck.start()
