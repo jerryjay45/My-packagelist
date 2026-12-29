@@ -498,6 +498,14 @@ PanelWindow {
                             height: 5
                             radius: 3
                             color: item.model.IsActive ? Theme.accent : Theme.text
+
+                            // solid backing so the mark shows on any wallpaper
+                            Rectangle {
+                                anchors { fill: parent; margins: -2 }
+                                z: -1
+                                radius: height / 2
+                                color: Qt.alpha(Theme.bg, 1)
+                            }
                         }
                     }
                 }

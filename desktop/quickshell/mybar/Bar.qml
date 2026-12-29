@@ -206,6 +206,8 @@ PanelWindow {
         anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
         spacing: 12
 
+        BarStats { onClicked: bar.toggle(dashboard) }
+
         // system tray
         Repeater {
             model: SystemTray.items
