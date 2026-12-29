@@ -82,6 +82,42 @@ PopupWindow {
         }
     }
 
+    component Action: Rectangle {
+        id: action
+        property string label
+        property string icon
+        property var command
+
+        width: 168; height: 48; radius: 24
+        color: Qt.alpha(Theme.surface, actionArea.containsMouse ? 0.8 : 0.35)
+
+        Row {
+            anchors.centerIn: parent
+            spacing: 8
+            Kirigami.Icon {
+                width: 18; height: 18
+                source: action.icon
+                isMask: true
+                color: Theme.text
+            }
+            Text {
+                text: action.label
+                font.pixelSize: Theme.fontSize - 2
+                color: Theme.text
+            }
+        }
+        MouseArea {
+            id: actionArea
+            anchors.fill: parent
+            hoverEnabled: true
+            // close the dropdown first so it isn't in the picture
+            onClicked: {
+                dash.visible = false;
+                Quickshell.execDetached(["sh", "-c", "sleep 0.3; exec \"$@\"", "sh"].concat(action.command));
+            }
+        }
+    }
+
     Rectangle {
         anchors { fill: parent; topMargin: 8 }
         radius: 16
@@ -198,6 +234,20 @@ PopupWindow {
                         icon: "weather-clear-night-symbolic"
                         on: Toggles.nightLight
                         onPicked: Toggles.toggleNightLight()
+                    }
+                }
+
+                Row {
+                    spacing: 12
+                    Action {
+                        label: "Screenshot"
+                        icon: "camera-photo-symbolic"
+                        command: ["spectacle", "-r"]
+                    }
+                    Action {
+                        label: "Record"
+                        icon: "media-record-symbolic"
+                        command: ["spectacle", "-R", "region"]
                     }
                 }
 
