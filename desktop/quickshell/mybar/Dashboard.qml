@@ -1,5 +1,6 @@
 import Quickshell
 import QtQuick
+import org.kde.kirigami as Kirigami
 
 // dropdown under the clock: calendar and notification history
 PopupWindow {
@@ -15,6 +16,7 @@ PopupWindow {
 
     onVisibleChanged: if (visible) {
         Toggles.refresh();
+        sliders.refresh();
         today = new Date();
         month = today.getMonth();
         year = today.getFullYear();
@@ -36,17 +38,41 @@ PopupWindow {
     component Toggle: Rectangle {
         id: toggle
         property string label
+        property string icon
         property bool on: false
         signal picked()
 
-        width: 168; height: 36; radius: 12
-        color: on ? Theme.accent : Qt.alpha(Theme.surface, toggleArea.containsMouse ? 0.8 : 0.35)
+        width: 168; height: 48; radius: 24
+        color: Qt.alpha(Theme.surface, toggleArea.containsMouse ? 0.8 : 0.35)
 
+        Kirigami.Icon {
+            x: 14
+            width: 18; height: 18
+            anchors.verticalCenter: parent.verticalCenter
+            source: toggle.icon
+            isMask: true
+            color: Theme.text
+        }
         Text {
-            anchors.centerIn: parent
+            x: 40
+            anchors.verticalCenter: parent.verticalCenter
             text: toggle.label
-            font.pixelSize: Theme.fontSize
-            color: toggle.on ? Theme.accentText : Theme.text
+            font.pixelSize: Theme.fontSize - 2
+            color: Theme.text
+        }
+        // round switch
+        Rectangle {
+            anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+            width: 36; height: 20; radius: 10
+            color: toggle.on ? Theme.accent : Qt.alpha(Theme.text, 0.25)
+
+            Rectangle {
+                x: toggle.on ? 18 : 2
+                y: 2
+                width: 16; height: 16; radius: 8
+                color: toggle.on ? Theme.accentText : Theme.text
+                Behavior on x { NumberAnimation { duration: 120 } }
+            }
         }
         MouseArea {
             id: toggleArea
@@ -163,13 +189,24 @@ PopupWindow {
                     spacing: 12
                     Toggle {
                         label: "Keep awake"
+                        icon: "video-display-symbolic"
                         on: Toggles.awake
                         onPicked: Toggles.awake = !Toggles.awake
                     }
                     Toggle {
                         label: "Night light"
+                        icon: "weather-clear-night-symbolic"
                         on: Toggles.nightLight
                         onPicked: Toggles.toggleNightLight()
+                    }
+                }
+
+                Card {
+                    height: sliders.height + 24
+                    Sliders {
+                        id: sliders
+                        x: 12; y: 12
+                        width: parent.width - 24
                     }
                 }
             }
