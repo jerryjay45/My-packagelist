@@ -1,0 +1,52 @@
+#!/bin/sh
+# rofi-launch         open in the last used view
+# rofi-launch toggle  switch between list and grid, then open
+# rofi-launch clip    clipboard history
+state="${XDG_STATE_HOME:-$HOME/.local/state}/rofi-view"
+view=$(cat "$state" 2>/dev/null)
+
+if [ "$1" = toggle ]; then
+    if [ "$view" = grid ]; then view=list; else view=grid; fi
+    mkdir -p "$(dirname "$state")"
+    echo "$view" > "$state"
+    pkill -x rofi && sleep 0.2
+fi
+
+# colours from the theme selected in Kvantum Manager
+n=$(sed -n 's/^theme=//p' "$HOME/.config/Kvantum/kvantum.kvconfig" 2>/dev/null)
+theme=""
+for f in "$HOME/.config/Kvantum/$n/$n.kvconfig" "$HOME/.config/Kvantum/${n%Dark}/$n.kvconfig" \
+         "$HOME/.local/share/Kvantum/$n/$n.kvconfig" "$HOME/.local/share/Kvantum/${n%Dark}/$n.kvconfig" \
+         "/usr/share/Kvantum/$n/$n.kvconfig" "/usr/share/Kvantum/${n%Dark}/$n.kvconfig"; do
+    [ -f "$f" ] || continue
+    theme=$(awk -F= '
+        { sub(/\r$/, "") }
+        /^\[/ { on = ($0 == "[GeneralColors]"); next }
+        on && NF == 2 {
+            v = $2; gsub(/[ \t]/, "", v)
+            if (v ~ /^#/ && length(v) == 9) v = substr(v, 1, 7)
+            c[$1] = v
+        }
+        function put(name, v) { if (v != "") printf "* { %s: %s; }\n", name, v }
+        END {
+            fg = c["window.text.color"]; if (fg == "") fg = c["text.color"]
+            put("bg", c["window.color"])
+            put("field", c["button.color"])
+            put("fg", fg)
+            if (length(fg) == 7) put("muted", fg "80")
+            put("accent", c["highlight.color"])
+            h = c["highlight.text.color"]
+            if (h != "") printf "element selected.normal, element selected.active, element selected.urgent { text-color: %s; }\n", h
+        }' "$f")
+    break
+done
+
+if [ "$1" = clip ]; then
+    exec "$HOME/.local/bin/rofi-clip" "$theme"
+fi
+
+if [ "$view" = grid ]; then
+    theme="$theme
+$(cat "$HOME/.config/rofi/grid.rasi")"
+fi
+exec rofi -show drun -theme-str "$theme"

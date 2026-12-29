@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+# cliphist history in rofi. The first argument is the colour theme from rofi-launch.
+import os, re, shutil, subprocess, sys, time
+
+theme = sys.argv[1] if len(sys.argv) > 1 else ""
+# thumbnails live in memory-backed storage, so they are gone after logout
+cache = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "rofi-clip")
+
+def menu(prompt, entries, start=0):
+    """Show entries in rofi and return the picked position, or None."""
+    out = subprocess.run(
+        ["rofi", "-dmenu", "-i", "-p", prompt, "-format", "i", "-show-icons",
+         "-theme-str", theme, "-selected-row", str(start),
+         # a single click picks, instead of only highlighting
+         "-me-select-entry", "", "-me-accept-entry", "MousePrimary"],
+        input=b"\n".join(entries), capture_output=True).stdout.strip()
+    return int(out) if out.isdigit() else None
+
+# each line is "id<TAB>preview"
+items = subprocess.run(["cliphist", "list"], capture_output=True, check=True).stdout.splitlines()
+os.makedirs(cache, mode=0o700, exist_ok=True)
+
+def row(line):
+    ident, _, preview = line.partition(b"\t")
+    image = re.match(rb"\[\[ binary data (.+) (png|jpe?g|bmp|gif|webp) (\d+x\d+) \]\]$", preview)
+    if not image:
+        return preview
+    size, kind, pixels = image.groups()
+    path = os.path.join(cache, ident.decode() + "." + kind.decode())
+    if not os.path.exists(path):
+        data = subprocess.run(["cliphist", "decode"], input=line,
+                              capture_output=True, check=True).stdout
+        with open(path, "wb") as file:
+            file.write(data)
+    # "text NUL icon US path" is how rofi takes a picture for a row
+    return b"Image " + pixels + b", " + size + b"\0icon\x1f" + path.encode()
+
+rows = [row(line) for line in items]
+if any(b"\0icon" in r for r in rows):
+    theme += "\nelement-icon { size: 64px; }\nlistview { lines: 5; }"
+
+# "Clear history" is on top, but the newest entry starts out selected
+picked = menu("Clipboard", ["\u2715  Clear history".encode()] + rows, start=1 if rows else 0)
+
+if picked == 0:
+    if menu("Clear everything?", [b"No, keep it", b"Yes, clear history"]) == 1:
+        subprocess.run(["cliphist", "wipe"], check=True)
+        shutil.rmtree(cache, ignore_errors=True)
+        subprocess.run(["wl-copy", "--clear"], check=True)
+        subprocess.run(["notify-send", "Clipboard", "History cleared"])
+elif picked is not None:
+    data = subprocess.run(["cliphist", "decode"], input=items[picked - 1],
+                          capture_output=True, check=True).stdout
+    subprocess.run(["wl-copy"], input=data, check=True)
+
+    # paste into the window you came from, if ydotool is installed
+    if shutil.which("ydotool"):
+        time.sleep(0.2)  # let rofi close and the window take focus again
+        # key codes: 29 is Ctrl, 47 is V; 1 presses, 0 releases
+        if subprocess.run(["ydotool", "key", "29:1", "47:1", "47:0", "29:0"]).returncode:
+            subprocess.run(["notify-send", "Clipboard", "Copied, but could not paste"])

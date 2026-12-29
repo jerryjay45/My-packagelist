@@ -1,0 +1,35 @@
+pragma Singleton
+import Quickshell
+import Quickshell.Io
+
+// pinned apps, shared by both docks and saved between restarts
+Singleton {
+    readonly property var list: saved.pins
+
+    function add(url) {
+        if (saved.pins.includes(url)) return;
+        saved.pins = [...saved.pins, url];
+        file.writeAdapter();
+    }
+
+    function remove(url) {
+        saved.pins = saved.pins.filter(p => p !== url);
+        file.writeAdapter();
+    }
+
+    FileView {
+        id: file
+        path: Quickshell.statePath("pins.json")
+        blockLoading: true
+        printErrors: false // the file doesn't exist until you first pin something
+
+        JsonAdapter {
+            id: saved
+            property var pins: [
+                "applications:org.kde.dolphin.desktop",
+                "preferred://browser",
+                "applications:org.kde.konsole.desktop"
+            ]
+        }
+    }
+}

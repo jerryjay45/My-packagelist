@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Clipboard history (cliphist)
+Exec=wl-paste --type text --watch cliphist store
+NoDisplay=true

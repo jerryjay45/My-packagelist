@@ -1,0 +1,93 @@
+configuration {
+    modi: "drun,run";
+    show-icons: true;
+    icon-theme: "Tela-orange-dark";
+    display-drun: "Apps";
+    display-run: "Run";
+    drun-display-format: "{name}";
+    font: "Noto Sans 11";
+}
+
+* {
+    bg:     #242424ff; /* last two digits = opacity */
+    field:  #363636ff;
+    fg:     #dededeff;
+    muted:  #dedede80;
+    accent: #e8833aff;
+
+    background-color: transparent;
+    text-color: @fg;
+}
+
+window {
+    width: 560px;
+    background-color: @bg;
+    border: 1px;
+    border-color: #ffffff26;
+    border-radius: 18px;
+}
+
+mainbox {
+    padding: 14px;
+    spacing: 12px;
+    children: [ inputbar, listview ];
+}
+
+inputbar {
+    padding: 10px 14px;
+    spacing: 10px;
+    background-color: @field;
+    border-radius: 12px;
+    children: [ prompt, entry ];
+}
+
+prompt {
+    text-color: @accent;
+}
+
+entry {
+    placeholder: "Search...";
+    placeholder-color: @muted;
+}
+
+listview {
+    lines: 8;
+    columns: 1;
+    spacing: 4px;
+    fixed-height: true;
+    scrollbar: false;
+}
+
+element {
+    padding: 8px 12px;
+    spacing: 12px;
+    border-radius: 10px;
+}
+
+element selected {
+    background-color: @accent;
+    text-color: #1e1e1eff;
+}
+
+element-icon {
+    size: 28px;
+}
+
+element-text {
+    text-color: inherit;
+    vertical-align: 0.5;
+}
+
+/* override rofi's default row colours */
+element normal.normal, element alternate.normal,
+element normal.active, element alternate.active,
+element normal.urgent, element alternate.urgent {
+    background-color: transparent;
+    text-color: @fg;
+}
+
+element selected.normal, element selected.active, element selected.urgent {
+    background-color: @accent;
+    text-color: #1e1e1eff;
+}
+listview { border: 0; }

@@ -1,0 +1,226 @@
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Widgets
+import Quickshell.Services.Pipewire
+import Quickshell.Services.Mpris
+import Quickshell.Services.SystemTray
+import QtQuick
+import QtQuick.Layouts
+
+PanelWindow {
+    id: bar
+    anchors { top: true; left: true; right: true }
+    implicitHeight: Theme.barHeight
+    color: Theme.bg
+
+    // blur what is behind the bar
+    BackgroundEffect.blurRegion: Region { width: bar.width; height: bar.height }
+
+    // launcher button: left click opens rofi, right click switches list/grid
+    Rectangle {
+        anchors { left: parent.left; leftMargin: 6; verticalCenter: parent.verticalCenter }
+        width: 34; height: 28; radius: 14
+        color: launchArea.containsMouse ? Theme.surface : "transparent"
+
+        IconImage {
+            anchors.centerIn: parent
+            implicitSize: 20
+            source: Quickshell.iconPath("start-here-kde", "view-app-grid")
+        }
+        MouseArea {
+            id: launchArea
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: mouse => {
+                const script = Quickshell.env("HOME") + "/.local/bin/rofi-launch";
+                Quickshell.execDetached(mouse.button === Qt.RightButton ? [script, "toggle"] : [script]);
+            }
+        }
+    }
+
+    // media controls: follows whichever player is playing
+    Row {
+        id: media
+        readonly property MprisPlayer player:
+            Mpris.players.values.find(p => p.isPlaying) ?? Mpris.players.values[0] ?? null
+
+        visible: player !== null
+        spacing: 2
+        anchors { left: parent.left; leftMargin: 52; verticalCenter: parent.verticalCenter }
+
+        MediaButton {
+            icon: "media-skip-backward"
+            enabled: media.player?.canGoPrevious ?? false
+            onPressed: media.player.previous()
+        }
+        MediaButton {
+            icon: media.player?.isPlaying ? "media-playback-pause" : "media-playback-start"
+            enabled: media.player?.canTogglePlaying ?? false
+            onPressed: media.player.togglePlaying()
+        }
+        MediaButton {
+            icon: "media-skip-forward"
+            enabled: media.player?.canGoNext ?? false
+            onPressed: media.player.next()
+        }
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            leftPadding: 8
+            width: Math.min(implicitWidth, 320)
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+            color: Theme.text
+            font.pixelSize: Theme.fontSize
+            text: {
+                const p = media.player;
+                if (!p) return "";
+                return p.trackArtist ? p.trackArtist + " - " + p.trackTitle : p.trackTitle;
+            }
+        }
+    }
+
+    // clock
+    SystemClock { id: clock; precision: SystemClock.Minutes }
+    Text {
+        id: clockText
+        anchors.centerIn: parent
+        color: Theme.text
+        font.pixelSize: Theme.fontSize
+        text: Qt.formatDateTime(clock.date, "ddd d MMM  h:mm AP")
+
+        // click the clock for the calendar and notifications
+        MouseArea {
+            anchors { fill: parent; margins: -8 }
+            onClicked: dashboard.visible = !dashboard.visible
+        }
+    }
+
+    Dashboard {
+        id: dashboard
+        visible: false
+        anchor { item: clockText; edges: Edges.Bottom; gravity: Edges.Bottom }
+    }
+
+    RowLayout {
+        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+        spacing: 12
+
+        // system tray
+        Repeater {
+            model: SystemTray.items
+
+            MouseArea {
+                id: trayItem
+                required property SystemTrayItem modelData
+                implicitWidth: 20
+                implicitHeight: 20
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+                function openMenu() {
+                    const p = trayItem.mapToItem(null, 0, trayItem.height);
+                    modelData.display(bar, p.x, p.y);
+                }
+
+                onClicked: mouse => {
+                    if (modelData.hasMenu && (mouse.button === Qt.RightButton || modelData.onlyMenu))
+                        openMenu();
+                    else
+                        modelData.activate();
+                }
+
+                IconImage {
+                    anchors.fill: parent
+                    source: trayItem.modelData.icon
+                }
+            }
+        }
+
+        // clipboard history
+        MediaButton {
+            icon: "edit-paste"
+            onPressed: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rofi-launch", "clip"])
+        }
+
+        Drives {}
+
+        // volume: scroll to change, click for devices, middle click to mute
+        Item {
+            id: volume
+            readonly property PwNode sink: Pipewire.defaultAudioSink
+            readonly property bool ready: sink !== null && sink.audio !== null
+            readonly property int percent: ready ? Math.round(sink.audio.volume * 100) : 0
+            readonly property string iconName:
+                !ready || sink.audio.muted || percent === 0 ? "audio-volume-muted"
+                : percent < 34 ? "audio-volume-low"
+                : percent < 67 ? "audio-volume-medium"
+                : "audio-volume-high"
+
+            implicitWidth: volumeRow.implicitWidth
+            implicitHeight: volumeRow.implicitHeight
+
+            PwObjectTracker { objects: [volume.sink] }
+
+            Row {
+                id: volumeRow
+                spacing: 4
+
+                IconImage {
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitSize: 20
+                    source: Quickshell.iconPath(volume.iconName)
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.text
+                    font.pixelSize: Theme.fontSize
+                    text: volume.ready ? volume.percent + "%" : "--"
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                onClicked: mouse => {
+                    if (mouse.button === Qt.LeftButton)
+                        audioMenu.visible = !audioMenu.visible;
+                    else if (volume.ready)
+                        volume.sink.audio.muted = !volume.sink.audio.muted;
+                }
+                onWheel: wheel => {
+                    if (!volume.ready || wheel.angleDelta.y === 0) return;
+                    const step = wheel.angleDelta.y > 0 ? 0.05 : -0.05;
+                    volume.sink.audio.volume = Math.max(0, Math.min(1, volume.sink.audio.volume + step));
+                }
+            }
+        }
+
+        // opens network, Bluetooth and power options
+        MediaButton {
+            id: power
+            icon: "system-shutdown"
+            onPressed: systemMenu.visible = !systemMenu.visible
+        }
+    }
+
+    AudioMenu {
+        id: audioMenu
+        visible: false
+        anchor {
+            item: volume
+            edges: Edges.Bottom | Edges.Right
+            gravity: Edges.Bottom | Edges.Left
+        }
+    }
+
+    SystemMenu {
+        id: systemMenu
+        visible: false
+        anchor {
+            item: power
+            edges: Edges.Bottom | Edges.Right
+            gravity: Edges.Bottom | Edges.Left
+        }
+    }
+}

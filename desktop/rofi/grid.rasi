@@ -1,0 +1,22 @@
+/* grid view: overrides on top of config.rasi, same window width */
+listview {
+    columns: 4;
+    lines: 3;
+    spacing: 8px;
+    flow: horizontal;
+}
+
+element {
+    orientation: vertical;
+    padding: 14px 6px;
+    spacing: 8px;
+}
+
+element-icon {
+    size: 56px;
+    horizontal-align: 0.5;
+}
+
+element-text {
+    horizontal-align: 0.5;
+}
