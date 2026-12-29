@@ -497,7 +497,7 @@ PanelWindow {
                             width: item.model.IsActive ? 16 : 5
                             height: 5
                             radius: 3
-                            color: item.model.IsActive ? Theme.accent : Theme.text
+                            color: Theme.text
 
                             // solid backing so the mark shows on any wallpaper
                             Rectangle {
