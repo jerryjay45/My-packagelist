@@ -124,7 +124,7 @@ PanelWindow {
                 height: 62
                 radius: height / 2
                 color: Theme.bg
-                border.color: Qt.alpha(Theme.accent, 0.7)
+                border.color: Qt.alpha(Theme.accent, 1)
             }
 
             Row {
@@ -250,7 +250,7 @@ PanelWindow {
                                     height: parent.height - 12
                                     radius: 16
                                     color: Qt.alpha(Theme.bg, 1)
-                                    border.color: Qt.alpha(Theme.accent, 0.7)
+                                    border.color: Qt.alpha(Theme.accent, 1)
 
                                     Row {
                                         x: 8; y: 8
@@ -412,7 +412,7 @@ PanelWindow {
                                 height: parent.height - 12
                                 radius: 16
                                 color: Qt.alpha(Theme.bg, 1)
-                                border.color: Qt.alpha(Theme.accent, 0.7)
+                                border.color: Qt.alpha(Theme.accent, 1)
 
                                 Column {
                                     id: entries

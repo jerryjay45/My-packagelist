@@ -66,7 +66,7 @@ PanelWindow {
         height: bar.height
         radius: height / 2
         color: Theme.bg
-        border.color: Qt.alpha(Theme.accent, 0.7)
+        border.color: Qt.alpha(Theme.accent, 1)
     }
 
     // one strip when flat, three pills when floating
@@ -74,7 +74,7 @@ PanelWindow {
         visible: bar.flat
         anchors.fill: parent
         color: Qt.alpha(Theme.bg, 0.92)
-        border.color: Qt.alpha(Theme.accent, 0.7)
+        border.color: Qt.alpha(Theme.accent, 1)
     }
     Pill {
         id: leftPill

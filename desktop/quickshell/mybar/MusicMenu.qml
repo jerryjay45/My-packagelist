@@ -44,7 +44,7 @@ PopupWindow {
         anchors { fill: parent; topMargin: 8 }
         radius: 16
         color: Qt.alpha(Theme.bg, 1)
-        border.color: Qt.alpha(Theme.accent, 0.7)
+        border.color: Qt.alpha(Theme.accent, 1)
 
         // cover art, with a note icon when the player sends none
         ClippingRectangle {
