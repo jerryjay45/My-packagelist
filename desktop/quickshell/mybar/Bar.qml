@@ -211,6 +211,8 @@ PanelWindow {
             onPressed: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rofi-launch", "clip"])
         }
 
+        Network {}
+
         Drives {}
 
         // volume: scroll to change, click for devices, middle click to mute
