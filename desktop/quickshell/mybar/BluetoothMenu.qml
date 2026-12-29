@@ -100,7 +100,7 @@ PopupWindow {
                 icon: "configure-symbolic"
                 onPicked: {
                     menu.visible = false;
-                    Quickshell.execDetached(["kcmshell6", "kcm_bluetooth"]);
+                    Quickshell.execDetached(Session.settingsCommand("bluetooth"));
                 }
             }
         }

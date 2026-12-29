@@ -234,7 +234,7 @@ PopupWindow {
                 icon: "configure-symbolic"
                 onPicked: {
                     menu.visible = false;
-                    Quickshell.execDetached(["kcmshell6", "kcm_networkmanagement"]);
+                    Quickshell.execDetached(Session.settingsCommand("network"));
                 }
             }
         }

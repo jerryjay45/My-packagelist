@@ -222,6 +222,7 @@ PopupWindow {
                 }
 
                 Row {
+                    visible: Session.kde
                     spacing: 12
                     Toggle {
                         label: "Keep awake"
@@ -238,6 +239,7 @@ PopupWindow {
                 }
 
                 Row {
+                    visible: Session.kde
                     spacing: 12
                     Action {
                         label: "Screenshot"

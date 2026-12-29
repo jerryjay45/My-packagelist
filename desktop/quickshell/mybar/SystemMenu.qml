@@ -21,10 +21,6 @@ PopupWindow {
         Quickshell.execDetached(command);
     }
 
-    function kde(method) {
-        run(["busctl", "--user", "call", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown", method]);
-    }
-
     function confirm(name, action) {
         if (confirming === name) action();
         else confirming = name;
@@ -91,7 +87,7 @@ PopupWindow {
                     Entry {
                         label: "Network settings"
                         icon: "network-wired-symbolic"
-                        onPicked: menu.run(["kcmshell6", "kcm_networkmanagement"])
+                        onPicked: menu.run(Session.settingsCommand("network"))
                     }
                     Entry {
                         visible: menu.adapter !== null
@@ -104,7 +100,7 @@ PopupWindow {
                     Entry {
                         label: "Bluetooth devices"
                         icon: "preferences-system-bluetooth-symbolic"
-                        onPicked: menu.run(["kcmshell6", "kcm_bluetooth"])
+                        onPicked: menu.run(Session.settingsCommand("bluetooth"))
                     }
                 }
             }
@@ -130,19 +126,19 @@ PopupWindow {
                         warn: menu.confirming === "logout"
                         label: warn ? "Click again to log out" : "Log out"
                         icon: "system-log-out-symbolic"
-                        onPicked: menu.confirm("logout", () => menu.kde("logout"))
+                        onPicked: menu.confirm("logout", () => menu.run(Session.endCommand("logout")))
                     }
                     Entry {
                         warn: menu.confirming === "reboot"
                         label: warn ? "Click again to restart" : "Restart"
                         icon: "system-reboot-symbolic"
-                        onPicked: menu.confirm("reboot", () => menu.kde("logoutAndReboot"))
+                        onPicked: menu.confirm("reboot", () => menu.run(Session.endCommand("reboot")))
                     }
                     Entry {
                         warn: menu.confirming === "off"
                         label: warn ? "Click again to shut down" : "Shut down"
                         icon: "system-shutdown-symbolic"
-                        onPicked: menu.confirm("off", () => menu.kde("logoutAndShutdown"))
+                        onPicked: menu.confirm("off", () => menu.run(Session.endCommand("off")))
                     }
                 }
             }
