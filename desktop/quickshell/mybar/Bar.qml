@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Bluetooth
 import Quickshell.Widgets
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
@@ -56,7 +57,7 @@ PanelWindow {
     // only one dropdown open at a time
     function toggle(menu) {
         const open = !menu.visible;
-        for (const other of [musicMenu, dashboard, audioMenu, systemMenu])
+        for (const other of [musicMenu, dashboard, audioMenu, networkMenu, bluetoothMenu, systemMenu])
             other.visible = false;
         menu.visible = open;
     }
@@ -244,7 +245,14 @@ PanelWindow {
             onPressed: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rofi-launch", "clip"])
         }
 
-        Network {}
+        MediaButton {
+            id: bluetooth
+            visible: Bluetooth.defaultAdapter !== null
+            icon: Bluetooth.defaultAdapter?.enabled ? "network-bluetooth" : "network-bluetooth-inactive"
+            onPressed: bar.toggle(bluetoothMenu)
+        }
+
+        Network { id: network; onClicked: bar.toggle(networkMenu) }
 
         Drives {}
 
@@ -312,6 +320,26 @@ PanelWindow {
         visible: false
         anchor {
             item: volume
+            edges: Edges.Bottom | Edges.Right
+            gravity: Edges.Bottom | Edges.Left
+        }
+    }
+
+    NetworkMenu {
+        id: networkMenu
+        visible: false
+        anchor {
+            item: network
+            edges: Edges.Bottom | Edges.Right
+            gravity: Edges.Bottom | Edges.Left
+        }
+    }
+
+    BluetoothMenu {
+        id: bluetoothMenu
+        visible: false
+        anchor {
+            item: bluetooth
             edges: Edges.Bottom | Edges.Right
             gravity: Edges.Bottom | Edges.Left
         }

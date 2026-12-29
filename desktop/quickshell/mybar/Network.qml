@@ -3,7 +3,7 @@ import Quickshell.Io
 import Quickshell.Widgets
 import QtQuick
 
-// network status from NetworkManager; click for the settings
+// network status from NetworkManager; the bar opens the menu on click
 MouseArea {
     id: net
     property string kind: "none"   // "wired", "wifi" or "none"
@@ -11,7 +11,6 @@ MouseArea {
 
     implicitWidth: 20
     implicitHeight: 20
-    onClicked: Quickshell.execDetached(["kcmshell6", "kcm_networkmanagement"])
 
     readonly property string iconName: {
         if (kind === "wired") return "network-wired-activated";
