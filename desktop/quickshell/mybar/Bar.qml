@@ -138,7 +138,7 @@ PanelWindow {
         id: musicMenu
         visible: false
         player: media.player
-        anchor { item: track; edges: Edges.Bottom; gravity: Edges.Bottom }
+        anchor { item: media; edges: Edges.Bottom | Edges.Left; gravity: Edges.Bottom | Edges.Right }
     }
 
     // clock
