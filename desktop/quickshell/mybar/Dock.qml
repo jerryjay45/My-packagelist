@@ -249,7 +249,7 @@ PanelWindow {
                                     width: parent.width
                                     height: parent.height - 12
                                     radius: 16
-                                    color: Qt.alpha(Theme.bg, 0.97)
+                                    color: Qt.alpha(Theme.bg, 1)
                                     border.color: Qt.alpha(Theme.text, 0.12)
 
                                     Row {
@@ -383,7 +383,7 @@ PanelWindow {
                                 width: parent.width
                                 height: parent.height - 12
                                 radius: 8
-                                color: Qt.alpha(Theme.bg, 0.95)
+                                color: Qt.alpha(Theme.bg, 1)
 
                                 Text {
                                     id: tip
@@ -411,7 +411,7 @@ PanelWindow {
                                 width: parent.width
                                 height: parent.height - 12
                                 radius: 16
-                                color: Qt.alpha(Theme.bg, 0.97)
+                                color: Qt.alpha(Theme.bg, 1)
                                 border.color: Qt.alpha(Theme.text, 0.12)
 
                                 Column {

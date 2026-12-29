@@ -75,7 +75,7 @@ MouseArea {
         Rectangle {
             anchors { fill: parent; topMargin: 8 }
             radius: 12
-            color: Qt.alpha(Theme.bg, 0.97)
+            color: Qt.alpha(Theme.bg, 1)
             border.color: Qt.alpha(Theme.text, 0.15)
 
             Column {

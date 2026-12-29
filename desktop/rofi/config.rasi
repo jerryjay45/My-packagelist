@@ -42,7 +42,7 @@ inputbar {
 }
 
 prompt {
-    text-color: @accent;
+    text-color: @fg;
 }
 
 entry {

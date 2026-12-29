@@ -11,7 +11,7 @@ Rectangle {
 
     implicitHeight: Math.max(texts.implicitHeight, 32) + 20
     radius: floating ? 16 : 12
-    color: floating ? Qt.alpha(Theme.bg, 0.97) : Qt.alpha(Theme.surface, 0.35)
+    color: floating ? Qt.alpha(Theme.bg, 1) : Qt.alpha(Theme.surface, 0.35)
     border.color: note?.urgency === NotificationUrgency.Critical
         ? Theme.accent : Qt.alpha(Theme.text, floating ? 0.12 : 0.08)
 
