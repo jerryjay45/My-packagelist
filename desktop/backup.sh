@@ -8,5 +8,4 @@ cp ~/.config/rofi/*.rasi rofi/
 cp ~/.local/bin/rofi-launch ~/.local/bin/rofi-clip bin/
 cp ~/.config/autostart/cliphist-watch*.desktop autostart/
 cp ~/.local/share/applications/org.quickshell.mybar.desktop applications/
-cp "$HOME/Quickshell/qs -c mybar.sh" autostart/
 echo "Copied. Review with: git status"

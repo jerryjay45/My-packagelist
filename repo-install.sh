@@ -69,6 +69,7 @@ setup_cachyos="N"
 setup_chaotic="N"
 install_yay="N"
 setup_resolve="N"
+restore_desktop="N"
 
 # Install counters (used by install_group)
 INSTALLED=0
@@ -285,6 +286,7 @@ echo "  3. Update your system"
 echo "  4. (Optional) Install yay"
 echo "  5. Install every package from your GitHub package lists"
 echo "  6. (Optional) Set up DaVinci Resolve with Rusticl OpenCL for AMD Polaris GPUs"
+echo "  7. (Optional) Restore the desktop config (bar, dock, launcher, clipboard)"
 echo ""
 read -rp "$(colorize_prompt "$CAT" "Would you like to proceed? (y/n): ")" proceed
 if [[ "$proceed" != "y" && "$proceed" != "Y" ]]; then
@@ -301,6 +303,9 @@ printf "\n"
 ask_yes_no "Install yay if not already installed?" install_yay
 printf "\n"
 ask_yes_no "Set up DaVinci Resolve (AMD Rusticl OpenCL fix for Polaris GPUs)?" setup_resolve
+printf "\n"
+
+ask_yes_no "Restore your desktop config (Quickshell + rofi)?" restore_desktop
 printf "\n"
 
 # --- Ask package list source ---
@@ -629,6 +634,24 @@ if [[ "$setup_resolve" == "Y" ]]; then
     echo "${OK} DaVinci Resolve setup complete. Log out/in for group changes to take effect." | tee -a "$LOG"
 fi
 sleep 1
+
+# ============================================================
+# STEP 8 - Restore desktop config
+# ============================================================
+if [[ "$restore_desktop" == "Y" ]]; then
+    echo ""
+    if [[ -f "$SCRIPT_DIR/desktop/restore.sh" ]]; then
+        echo "${INFO} Restoring desktop config..." | tee -a "$LOG"
+        if log_run bash "$SCRIPT_DIR/desktop/restore.sh"; then
+            echo "${OK} Desktop config restored." | tee -a "$LOG"
+        else
+            echo "${ERROR} Desktop restore failed, see $LOG" | tee -a "$LOG"
+        fi
+    else
+        echo "${WARN} desktop/restore.sh not found. Clone the whole repo to use this step." | tee -a "$LOG"
+    fi
+    read -n1 -rp "Press any key to continue..."
+fi
 
 # ============================================================
 # DONE
