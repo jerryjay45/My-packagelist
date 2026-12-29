@@ -35,7 +35,7 @@ PanelWindow {
 
     // only anchored to the bottom, so it sits centred
     anchors.bottom: true
-    implicitWidth: icons.implicitWidth + 24
+    implicitWidth: icons.implicitWidth + 36
     implicitHeight: 78
     exclusiveZone: 0 // windows can use the space under the dock
     color: "transparent"
@@ -45,10 +45,10 @@ PanelWindow {
 
     // blur behind the dock, following it as it slides
     BackgroundEffect.blurRegion: Region {
-        y: slider.y + 10
+        y: slider.y + 8
         width: dock.width
         height: 62
-        radius: 18
+        radius: 31
     }
 
     TaskManager.VirtualDesktopInfo { id: desktops }
@@ -112,7 +112,7 @@ PanelWindow {
         Item {
             id: slider
             width: parent.width
-            height: 72
+            height: 70 // leaves the same 8px gap below as the bar has above
             y: dock.shown ? 0 : content.height
             Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
@@ -120,9 +120,9 @@ PanelWindow {
             Rectangle {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                 height: 62
-                radius: 18
+                radius: height / 2
                 color: Theme.bg
-                border.color: Qt.alpha(Theme.text, 0.15)
+                border.color: Qt.alpha(Theme.text, 0.12)
             }
 
             Row {

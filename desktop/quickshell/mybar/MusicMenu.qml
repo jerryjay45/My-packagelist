@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Io
+import Quickshell.Widgets
 import Quickshell.Services.Mpris
 import QtQuick
 
@@ -8,8 +9,8 @@ PopupWindow {
     id: menu
     property MprisPlayer player: null
     property var levels: []
-    implicitWidth: 420
-    implicitHeight: 228
+    implicitWidth: 560
+    implicitHeight: 142
     color: "transparent"
     grabFocus: true
 
@@ -30,11 +31,11 @@ PopupWindow {
         running: menu.visible && (menu.player?.isPlaying ?? false)
         command: ["sh", "-c", [
             'f="${XDG_RUNTIME_DIR:-/tmp}/mybar-cava.conf"',
-            'printf "%s\\n" "[general]" "bars = 32" "framerate = 30" "[output]" "method = raw" "raw_target = /dev/stdout" "data_format = ascii" "ascii_max_range = 100" > "$f"',
+            'printf "%s\\n" "[general]" "bars = 16" "framerate = 30" "[output]" "method = raw" "raw_target = /dev/stdout" "data_format = ascii" "ascii_max_range = 100" > "$f"',
             'exec cava -p "$f"'
         ].join("\n")]
         stdout: SplitParser {
-            onRead: line => menu.levels = line.split(";").slice(0, 32).map(Number)
+            onRead: line => menu.levels = line.split(";").slice(0, 16).map(Number)
         }
         onRunningChanged: if (!running) menu.levels = []
     }
@@ -43,46 +44,91 @@ PopupWindow {
         anchors { fill: parent; topMargin: 8 }
         radius: 16
         color: Qt.alpha(Theme.bg, 0.97)
-        border.color: Qt.alpha(Theme.text, 0.15)
+        border.color: Qt.alpha(Theme.text, 0.12)
 
-        Rectangle {
+        // cover art, with a note icon when the player sends none
+        ClippingRectangle {
             id: cover
-            x: 16; y: 16; width: 110; height: 110; radius: 10
+            x: 16; y: 16; width: 102; height: 102; radius: 10
             color: Theme.surface
+            IconImage {
+                anchors.centerIn: parent
+                implicitSize: 40
+                visible: art.status !== Image.Ready
+                source: Quickshell.iconPath("audio-x-generic")
+            }
             Image {
+                id: art
                 anchors.fill: parent
                 source: menu.player?.trackArtUrl ?? ""
-                sourceSize: Qt.size(220, 220)
+                sourceSize: Qt.size(204, 204)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
             }
         }
 
-        Column {
-            anchors { left: cover.right; leftMargin: 14; right: parent.right; rightMargin: 16; top: cover.top }
-            spacing: 6
+        // track, seek bar and buttons
+        Item {
+            id: info
+            anchors { left: cover.right; leftMargin: 14; top: cover.top; bottom: cover.bottom }
+            width: 250
 
             Text {
+                id: title
                 width: parent.width
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: menu.player?.trackTitle ?? "Nothing playing"
                 color: Theme.text
-                font.pixelSize: Theme.fontSize + 2
+                font.pixelSize: Theme.fontSize + 1
                 font.bold: true
             }
             Text {
+                anchors.top: title.bottom
                 width: parent.width
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: menu.player?.trackArtist ?? ""
                 color: Qt.alpha(Theme.text, 0.65)
-                font.pixelSize: Theme.fontSize
+                font.pixelSize: Theme.fontSize - 1
             }
+
+            Item {
+                id: seek
+                readonly property real length: menu.player?.lengthSupported ? menu.player.length : 0
+                y: 44
+                width: parent.width
+                height: 26
+
+                Rectangle {
+                    width: parent.width; height: 5; radius: 3; y: 3
+                    color: Theme.surface
+                    Rectangle {
+                        width: seek.length > 0 ? parent.width * Math.min(1, menu.player.position / seek.length) : 0
+                        height: parent.height; radius: 3
+                        color: Theme.accent
+                    }
+                }
+                Text {
+                    anchors.bottom: parent.bottom
+                    text: menu.time(menu.player?.position ?? 0)
+                    color: Theme.text; font.pixelSize: Theme.fontSize - 3
+                }
+                Text {
+                    anchors { bottom: parent.bottom; right: parent.right }
+                    text: menu.time(seek.length)
+                    color: Theme.text; font.pixelSize: Theme.fontSize - 3
+                }
+                MouseArea {
+                    width: parent.width; height: 12
+                    enabled: (menu.player?.canSeek ?? false) && seek.length > 0
+                    onClicked: mouse => menu.player.position = seek.length * mouse.x / width
+                }
+            }
+
             Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 14
-                topPadding: 14
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+                spacing: 18
                 MediaButton {
                     icon: "media-skip-backward"
                     enabled: menu.player?.canGoPrevious ?? false
@@ -101,51 +147,25 @@ PopupWindow {
             }
         }
 
-        // seek bar
-        Item {
-            id: seek
-            readonly property real length: menu.player?.lengthSupported ? menu.player.length : 0
-            anchors { left: parent.left; right: parent.right; leftMargin: 16; rightMargin: 16; top: cover.bottom; topMargin: 8 }
-            height: 30
-
-            Rectangle {
-                width: parent.width; height: 6; radius: 3; y: 4
-                color: Theme.surface
-                Rectangle {
-                    width: seek.length > 0 ? parent.width * Math.min(1, menu.player.position / seek.length) : 0
-                    height: parent.height; radius: 3
-                    color: Theme.accent
-                }
-            }
-            Text {
-                anchors.bottom: parent.bottom
-                text: menu.time(menu.player?.position ?? 0)
-                color: Theme.text; font.pixelSize: Theme.fontSize - 3
-            }
-            Text {
-                anchors { bottom: parent.bottom; right: parent.right }
-                text: menu.time(seek.length)
-                color: Theme.text; font.pixelSize: Theme.fontSize - 3
-            }
-            MouseArea {
-                width: parent.width; height: 16
-                enabled: (menu.player?.canSeek ?? false) && seek.length > 0
-                onClicked: mouse => menu.player.position = seek.length * mouse.x / width
-            }
+        Rectangle {
+            id: divider
+            anchors { left: info.right; leftMargin: 14; top: cover.top; bottom: cover.bottom }
+            width: 1
+            color: Qt.alpha(Theme.text, 0.12)
         }
 
         // visualiser
         Row {
-            anchors { bottom: parent.bottom; bottomMargin: 10; horizontalCenter: parent.horizontalCenter }
-            height: 36
-            spacing: 4
+            anchors { left: divider.right; leftMargin: 14; bottom: cover.bottom }
+            height: 80
+            spacing: 3
             Repeater {
-                model: 32
+                model: 16
                 Rectangle {
                     required property int index
                     anchors.bottom: parent.bottom
-                    width: 8; radius: 2
-                    height: 3 + 33 * (menu.levels[index] ?? 0) / 100
+                    width: 5; radius: 2
+                    height: 3 + 77 * (menu.levels[index] ?? 0) / 100
                     color: Theme.accent
                 }
             }
