@@ -3,58 +3,48 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// colours follow the theme selected in Kvantum Manager,
-// falling back to the KDE colour scheme
+// colours follow the KDE colour scheme (and accent colour) in ~/.config/kdeglobals
 Singleton {
     id: root
 
     SystemPalette { id: pal; colorGroup: SystemPalette.Active }
-    property var kv: ({})
+    property var kde: ({})
 
-    function pick(key, fallback) { return kv[key] ?? fallback; }
+    function pick(key, fallback) { return kde[key] ?? fallback; }
 
-    readonly property color bg: Qt.alpha(pick("window.color", pal.window), 0.65) // lower = more see-through
-    readonly property color surface: pick("button.color", pal.button)
-    readonly property color text: pick("window.text.color", pick("text.color", pal.windowText))
-    readonly property color accent: pick("highlight.color", pal.highlight)
-    readonly property color accentText: pick("highlight.text.color", pal.highlightedText)
+    readonly property color bg: Qt.alpha(pick("Window/BackgroundNormal", pal.window), 0.65) // lower = more see-through
+    readonly property color surface: pick("Button/BackgroundNormal", pal.button)
+    readonly property color text: pick("Window/ForegroundNormal", pal.windowText)
+    readonly property color accent: pick("Selection/BackgroundNormal", pal.highlight)
+    readonly property color accentText: pick("Selection/ForegroundNormal", pal.highlightedText)
     readonly property int barHeight: 36
     readonly property int fontSize: 14
 
+    // KDE writes colours as "r,g,b"
     function parse(content) {
         const found = {};
-        let inColors = false;
+        let group = "";
         for (const raw of content.split("\n")) {
             const line = raw.trim();
-            if (line.startsWith("[")) { inColors = line === "[GeneralColors]"; continue; }
+            if (line.startsWith("[")) {
+                const m = line.match(/^\[Colors:(\w+)\]$/);
+                group = m ? m[1] : "";
+                continue;
+            }
             const eq = line.indexOf("=");
-            if (!inColors || eq < 0) continue;
-            let value = line.slice(eq + 1).trim();
-            // Kvantum writes #RRGGBBAA, QML expects #AARRGGBB, so drop the alpha
-            if (value.startsWith("#") && value.length === 9) value = value.slice(0, 7);
-            found[line.slice(0, eq).trim()] = value;
+            if (!group || eq < 0) continue;
+            const c = line.slice(eq + 1).split(",").map(Number);
+            if (c.length >= 3 && c.every(n => !isNaN(n)))
+                found[group + "/" + line.slice(0, eq)] = Qt.rgba(c[0] / 255, c[1] / 255, c[2] / 255, 1);
         }
-        kv = found;
+        kde = found;
     }
 
-    // reload when you change theme in Kvantum Manager
+    // reload when you change the colour scheme or accent
     FileView {
-        path: Quickshell.env("HOME") + "/.config/Kvantum/kvantum.kvconfig"
+        path: Quickshell.env("HOME") + "/.config/kdeglobals"
         watchChanges: true
-        onFileChanged: { reload(); loader.running = true; }
-    }
-
-    Process {
-        id: loader
-        running: true
-        command: ["sh", "-c", [
-            'n=$(sed -n "s/^theme=//p" "$HOME/.config/Kvantum/kvantum.kvconfig")',
-            'for d in "$HOME/.config/Kvantum" "$HOME/.local/share/Kvantum" /usr/share/Kvantum; do',
-            '  for f in "$d/$n/$n.kvconfig" "$d/${n%Dark}/$n.kvconfig"; do',
-            '    [ -f "$f" ] && exec cat "$f"',
-            '  done',
-            'done'
-        ].join("\n")]
-        stdout: StdioCollector { onStreamFinished: root.parse(this.text) }
+        onFileChanged: reload()
+        onLoaded: root.parse(text())
     }
 }

@@ -14,7 +14,8 @@ PanelWindow {
 
     property int blockers: 0
     property var menuItem: null // the icon whose menu is open
-    readonly property bool wanted: hover.hovered || menuItem !== null || (mode === "dodge" && blockers === 0)
+    property bool dragging: false
+    readonly property bool wanted: hover.hovered || dragging || menuItem !== null || (mode === "dodge" && blockers === 0)
     property bool shown: true
 
     onWantedChanged: {
@@ -143,6 +144,56 @@ PanelWindow {
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
 
+                        // drag to reorder
+                        property real pressX: 0
+                        property real dragX: 0
+                        property bool moved: false
+                        z: moved ? 1 : 0
+                        preventStealing: true
+
+                        onPressed: mouse => { pressX = mouse.x; dragX = 0; moved = false; }
+                        onPositionChanged: mouse => {
+                            if (!(pressedButtons & Qt.LeftButton)) return;
+                            if (!moved && Math.abs(mouse.x - pressX) < 12) return;
+                            moved = true;
+                            dock.dragging = true;
+                            dragX = mouse.x - pressX;
+                        }
+                        onReleased: {
+                            if (!moved) return;
+                            dock.dragging = false;
+                            const slots = Math.round(dragX / (width + icons.spacing));
+                            const target = Math.max(0, Math.min(tasks.count - 1, item.index + slots));
+                            dragX = 0;
+                            if (target === item.index) return;
+                            tasks.move(item.index, target);
+                            tasks.syncLaunchers();
+                            Pins.reorder(tasks.launcherList);
+                        }
+                        onCanceled: { dock.dragging = false; dragX = 0; }
+
+                        // scroll to move through this app's windows
+                        onWheel: wheel => {
+                            if (item.model.IsLauncher || wheel.angleDelta.y === 0) return;
+                            if (item.model.IsGroupParent) cycle(wheel.angleDelta.y > 0 ? -1 : 1);
+                            else show(tasks.makeModelIndex(item.index));
+                        }
+
+                        function cycle(step) {
+                            const count = item.model.ChildCount;
+                            let current = -1;
+                            for (let i = 0; i < count; i++)
+                                if (tasks.data(tasks.makeModelIndex(item.index, i), TaskManager.AbstractTasksModel.IsActive))
+                                    current = i;
+                            const next = current < 0 ? 0 : (current + step + count) % count;
+                            show(tasks.makeModelIndex(item.index, next));
+                        }
+
+                        // the app's own shortcuts, from its .desktop file
+                        readonly property string appId: String(item.model.AppId ?? "").replace(/\.desktop$/, "")
+                        readonly property var actions:
+                            (DesktopEntries.byId(appId) ?? DesktopEntries.heuristicLookup(appId))?.actions ?? []
+
                         function activate() {
                             const row = tasks.makeModelIndex(item.index);
 
@@ -154,14 +205,7 @@ PanelWindow {
 
                             // several windows: go to the next one each click
                             if (item.model.IsGroupParent) {
-                                const count = item.model.ChildCount;
-                                let next = 0;
-                                for (let i = 0; i < count; i++) {
-                                    const child = tasks.makeModelIndex(item.index, i);
-                                    if (tasks.data(child, TaskManager.AbstractTasksModel.IsActive))
-                                        next = (i + 1) % count;
-                                }
-                                show(tasks.makeModelIndex(item.index, next));
+                                cycle(1);
                                 return;
                             }
 
@@ -179,6 +223,7 @@ PanelWindow {
                         }
 
                         onClicked: mouse => {
+                            if (item.moved) return;
                             const row = tasks.makeModelIndex(item.index);
                             if (mouse.button === Qt.MiddleButton)
                                 tasks.requestNewInstance(row);
@@ -197,7 +242,7 @@ PanelWindow {
 
                         // name shown on hover
                         PopupWindow {
-                            visible: item.containsMouse && dock.menuItem === null && dock.shown
+                            visible: item.containsMouse && dock.menuItem === null && !dock.dragging && dock.shown
                             anchor { item: item; edges: Edges.Top; gravity: Edges.Top }
                             implicitWidth: tip.implicitWidth + 20
                             implicitHeight: tip.implicitHeight + 24
@@ -235,13 +280,30 @@ PanelWindow {
                             Rectangle {
                                 width: parent.width
                                 height: parent.height - 12
-                                radius: 12
+                                radius: 16
                                 color: Qt.alpha(Theme.bg, 0.97)
-                                border.color: Qt.alpha(Theme.text, 0.15)
+                                border.color: Qt.alpha(Theme.text, 0.12)
 
                                 Column {
                                     id: entries
                                     anchors.centerIn: parent
+
+                                    Repeater {
+                                        model: item.actions
+                                        DockButton {
+                                            required property var modelData
+                                            label: modelData.name
+                                            onPicked: {
+                                                dock.menuItem = null;
+                                                modelData.execute();
+                                            }
+                                        }
+                                    }
+                                    Rectangle {
+                                        visible: item.actions.length > 0
+                                        width: 230; height: 1
+                                        color: Qt.alpha(Theme.text, 0.12)
+                                    }
 
                                     DockButton {
                                         label: item.model.IsLauncher ? "Open" : "New window"
@@ -274,6 +336,18 @@ PanelWindow {
                         }
 
                         Kirigami.Icon {
+                            // hop while the app is asking for attention
+                            property real hop: 0
+                            transform: Translate { x: item.dragX; y: -icon.hop }
+                            id: icon
+                            SequentialAnimation on hop {
+                                running: item.model.IsDemandingAttention === true
+                                loops: Animation.Infinite
+                                alwaysRunToEnd: true
+                                NumberAnimation { to: 12; duration: 250; easing.type: Easing.OutQuad }
+                                NumberAnimation { to: 0; duration: 250; easing.type: Easing.InQuad }
+                                PauseAnimation { duration: 500 }
+                            }
                             width: 44
                             height: 44
                             anchors.horizontalCenter: parent.horizontalCenter

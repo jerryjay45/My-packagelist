@@ -17,6 +17,12 @@ Singleton {
         file.writeAdapter();
     }
 
+    // save a new order after dragging
+    function reorder(urls) {
+        saved.pins = [...urls].map(String);
+        file.writeAdapter();
+    }
+
     FileView {
         id: file
         path: Quickshell.statePath("pins.json")

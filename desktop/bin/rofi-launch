@@ -12,34 +12,26 @@ if [ "$1" = toggle ]; then
     pkill -x rofi && sleep 0.2
 fi
 
-# colours from the theme selected in Kvantum Manager
-n=$(sed -n 's/^theme=//p' "$HOME/.config/Kvantum/kvantum.kvconfig" 2>/dev/null)
-theme=""
-for f in "$HOME/.config/Kvantum/$n/$n.kvconfig" "$HOME/.config/Kvantum/${n%Dark}/$n.kvconfig" \
-         "$HOME/.local/share/Kvantum/$n/$n.kvconfig" "$HOME/.local/share/Kvantum/${n%Dark}/$n.kvconfig" \
-         "/usr/share/Kvantum/$n/$n.kvconfig" "/usr/share/Kvantum/${n%Dark}/$n.kvconfig"; do
-    [ -f "$f" ] || continue
-    theme=$(awk -F= '
-        { sub(/\r$/, "") }
-        /^\[/ { on = ($0 == "[GeneralColors]"); next }
-        on && NF == 2 {
-            v = $2; gsub(/[ \t]/, "", v)
-            if (v ~ /^#/ && length(v) == 9) v = substr(v, 1, 7)
-            c[$1] = v
-        }
-        function put(name, v) { if (v != "") printf "* { %s: %s; }\n", name, v }
-        END {
-            fg = c["window.text.color"]; if (fg == "") fg = c["text.color"]
-            put("bg", c["window.color"])
-            put("field", c["button.color"])
-            put("fg", fg)
-            if (length(fg) == 7) put("muted", fg "80")
-            put("accent", c["highlight.color"])
-            h = c["highlight.text.color"]
-            if (h != "") printf "element selected.normal, element selected.active, element selected.urgent { text-color: %s; }\n", h
-        }' "$f")
-    break
-done
+# colours from the KDE colour scheme
+theme=$(awk '
+    { sub(/\r$/, "") }
+    /^\[/ { g = $0; next }
+    {
+        eq = index($0, "="); if (!eq) next
+        if (split(substr($0, eq + 1), p, ",") < 3) next
+        c[g substr($0, 1, eq - 1)] = sprintf("#%02x%02x%02x", p[1], p[2], p[3])
+    }
+    function put(name, v) { if (v != "") printf "* { %s: %s; }\n", name, v }
+    END {
+        fg = c["[Colors:Window]ForegroundNormal"]
+        put("bg", c["[Colors:Window]BackgroundNormal"])
+        put("field", c["[Colors:Button]BackgroundNormal"])
+        put("fg", fg)
+        if (fg != "") put("muted", fg "80")
+        put("accent", c["[Colors:Selection]BackgroundNormal"])
+        h = c["[Colors:Selection]ForegroundNormal"]
+        if (h != "") printf "element selected.normal, element selected.active, element selected.urgent { text-color: %s; }\n", h
+    }' "$HOME/.config/kdeglobals" 2>/dev/null)
 
 if [ "$1" = clip ]; then
     exec "$HOME/.local/bin/rofi-clip" "$theme"

@@ -6,13 +6,15 @@ Rectangle {
     property string label
     signal picked
 
-    width: 180
+    width: 230
     height: 30
     radius: 8
     color: area.containsMouse ? Theme.accent : "transparent"
 
     Text {
-        anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 10; verticalCenter: parent.verticalCenter }
+        elide: Text.ElideRight
+        textFormat: Text.PlainText
         text: button.label
         font.pixelSize: Theme.fontSize
         color: Theme.text
