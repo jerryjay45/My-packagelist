@@ -74,7 +74,7 @@ PopupWindow {
         anchors { fill: parent; topMargin: 8 }
         radius: 16
         color: Qt.alpha(Theme.bg, 1)
-        border.color: Qt.alpha(Theme.text, 0.12)
+        border.color: Qt.alpha(Theme.accent, 0.7)
 
         Column {
             id: entries

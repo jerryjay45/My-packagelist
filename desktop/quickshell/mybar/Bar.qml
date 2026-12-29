@@ -61,15 +61,45 @@ PanelWindow {
         menu.visible = open;
     }
 
-    Rectangle {
-        anchors.fill: parent
-        radius: bar.flat ? 0 : height / 2
-        color: bar.flat ? Qt.alpha(Theme.bg, 0.92) : Theme.bg
-        border.color: Qt.alpha(Theme.text, 0.12)
+    component Pill: Rectangle {
+        visible: !bar.flat
+        height: bar.height
+        radius: height / 2
+        color: Theme.bg
+        border.color: Qt.alpha(Theme.accent, 0.7)
     }
 
-    // blur what is behind the bar
-    BackgroundEffect.blurRegion: Region { width: bar.width; height: bar.height; radius: bar.flat ? 0 : bar.height / 2 }
+    // one strip when flat, three pills when floating
+    Rectangle {
+        visible: bar.flat
+        anchors.fill: parent
+        color: Qt.alpha(Theme.bg, 0.92)
+        border.color: Qt.alpha(Theme.accent, 0.7)
+    }
+    Pill {
+        id: leftPill
+        width: media.visible ? media.x + media.width + 14 : 46
+    }
+    Pill {
+        id: middlePill
+        x: (bar.width - width) / 2
+        width: clockText.width + 36
+    }
+    Pill {
+        id: rightPill
+        x: bar.width - width
+        width: status.width + 24
+    }
+
+    // blur only behind what is drawn
+    BackgroundEffect.blurRegion: bar.flat ? flatBlur : pillBlur
+    Region { id: flatBlur; width: bar.width; height: bar.height }
+    Region {
+        id: pillBlur
+        Region { width: leftPill.width; height: bar.height; radius: bar.height / 2 }
+        Region { x: middlePill.x; width: middlePill.width; height: bar.height; radius: bar.height / 2 }
+        Region { x: rightPill.x; width: rightPill.width; height: bar.height; radius: bar.height / 2 }
+    }
 
     // launcher button: left click opens rofi, right click switches list/grid
     Rectangle {
@@ -172,7 +202,8 @@ PanelWindow {
     }
 
     RowLayout {
-        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+        id: status
+        anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
         spacing: 12
 
         // system tray

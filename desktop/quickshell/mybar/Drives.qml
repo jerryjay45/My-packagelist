@@ -76,7 +76,7 @@ MouseArea {
             anchors { fill: parent; topMargin: 8 }
             radius: 12
             color: Qt.alpha(Theme.bg, 1)
-            border.color: Qt.alpha(Theme.text, 0.15)
+            border.color: Qt.alpha(Theme.accent, 0.7)
 
             Column {
                 id: list
